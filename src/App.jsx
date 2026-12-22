@@ -108,8 +108,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white transition-colors">
-      {/* Header móvil sólido y con safe-area para iOS/Android */}
-      <header className="sticky top-0 z-30 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 shadow-xs pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+      {/* Header móvil limpio sin solaparse con la barra de estado */}
+      <header className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 shadow-xs py-3.5">
         <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center shadow-xs shrink-0">
@@ -205,46 +205,46 @@ export default function App() {
         )}
       </main>
 
-      {/* Barra de navegación inferior PWA */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-[#0B1120] border-t border-slate-200 dark:border-slate-800 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="max-w-md mx-auto grid grid-cols-3 px-2">
+      {/* Footer flotante estilo cápsula */}
+      <nav className="fixed bottom-4 inset-x-4 z-30 max-w-sm mx-auto rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 shadow-xl shadow-slate-900/10 dark:shadow-black/40 p-1.5">
+        <div className="grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className={`flex flex-col items-center gap-1 py-1.5 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
               activeTab === 'dashboard'
-                ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15'
+                ? 'text-white bg-indigo-600 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <PiggyBank className="w-5 h-5" />
+            <PiggyBank className="w-4 h-4" />
             <span>Alcancía</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('metas')}
-            className={`flex flex-col items-center gap-1 py-1.5 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
               activeTab === 'metas'
-                ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15'
+                ? 'text-white bg-indigo-600 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Target className="w-5 h-5" />
+            <Target className="w-4 h-4" />
             <span>Metas</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('sweep')}
-            className={`flex flex-col items-center gap-1 py-1.5 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
               activeTab === 'sweep'
-                ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15'
+                ? 'text-white bg-emerald-600 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <QrCode className="w-5 h-5" />
-            <span>Barrido / Retiro</span>
+            <QrCode className="w-4 h-4" />
+            <span>Barrido</span>
           </button>
         </div>
       </nav>
