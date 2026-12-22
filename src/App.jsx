@@ -4,7 +4,6 @@ import {
   Target,
   QrCode,
   Settings,
-  LogOut,
   Wallet,
   ShieldCheck,
   Sun,
@@ -108,42 +107,32 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white transition-colors">
-      {/* Header móvil limpio sin solaparse con la barra de estado */}
-      <header className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 shadow-xs py-3.5">
-        <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-2">
+      {/* Header móvil limpio y responsivo sin solaparse con iOS */}
+      <header className="w-full bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 shadow-xs pt-6 pb-3.5 sm:pt-4">
+        <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center shadow-xs shrink-0">
               <Wallet className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-black tracking-tight leading-none text-slate-900 dark:text-white">
+              <h1 className="text-sm font-black tracking-tight leading-none text-slate-900 dark:text-white truncate">
                 Bolsillo
               </h1>
-              <div className="flex items-center gap-1 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+              <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                 <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span className="truncate">{shortKey}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                apiSource === 'api'
-                  ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                  : 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
-              }`}
-            >
-              {apiSource === 'api' ? 'Python API' : 'PWA Demo'}
-            </span>
-
+          <div className="flex items-center gap-2 shrink-0">
             {/* Botón Modo Claro / Oscuro */}
             <button
               type="button"
               onClick={() => setIsDark((d) => !d)}
               title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -154,23 +143,13 @@ export default function App() {
               onClick={() => setActiveTab(activeTab === 'rules' ? 'dashboard' : 'rules')}
               title="Configuración de Reglas"
               aria-label="Configuración de Reglas"
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
                 activeTab === 'rules'
                   ? 'bg-indigo-600 border-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <Settings className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Cambiar cuenta"
-              aria-label="Cambiar cuenta"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -193,6 +172,7 @@ export default function App() {
             rules={dashboard.rules}
             onSaveRules={handleSaveRules}
             onBack={() => setActiveTab('dashboard')}
+            onLogout={handleLogout}
           />
         )}
         {activeTab === 'sweep' && (

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { SlidersHorizontal, Flame, CalendarClock, Coins, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { SlidersHorizontal, Flame, CalendarClock, Coins, CheckCircle2, ArrowLeft, LogOut } from 'lucide-react';
 
-export function RulesScreen({ rules, onSaveRules, onBack }) {
+export function RulesScreen({ rules, onSaveRules, onBack, onLogout }) {
   const [form, setForm] = useState(rules);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
@@ -196,6 +196,20 @@ export function RulesScreen({ rules, onSaveRules, onBack }) {
           </div>
         )}
       </div>
+
+      {/* Cerrar sesión al final de Configuración */}
+      {onLogout && (
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-full py-3 px-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Cerrar sesión / Cambiar cuenta</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
