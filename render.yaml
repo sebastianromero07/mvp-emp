@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bolsillos-app
+    name: bolsillo-pwa
     env: static
     buildCommand: npm run build
     staticPublishPath: ./dist
@@ -9,3 +9,14 @@ services:
         source: /*
         destination: /index.html
 
+  - type: web
+    name: bolsillo-api
+    env: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: STELLAR_NETWORK
+        value: TESTNET
+      - key: DEFINDEX_APY_PERCENT
+        value: "3.80"
