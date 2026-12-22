@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Target, Plus, Sparkles, X } from 'lucide-react';
+import { MetaDetailView } from './MetaDetailView';
 
 const INITIAL_METAS = [
   {
@@ -9,6 +10,7 @@ const INITIAL_METAS = [
     targetPen: 4200,
     image:
       'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=700&q=80',
+    transactions: [],
   },
   {
     id: 'm-uni',
@@ -17,6 +19,7 @@ const INITIAL_METAS = [
     targetPen: 8500,
     image:
       'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=700&q=80',
+    transactions: [],
   },
   {
     id: 'm-auto',
@@ -25,6 +28,7 @@ const INITIAL_METAS = [
     targetPen: 35000,
     image:
       'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=700&q=80',
+    transactions: [],
   },
   {
     id: 'm-casa',
@@ -33,6 +37,7 @@ const INITIAL_METAS = [
     targetPen: 180000,
     image:
       'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=700&q=80',
+    transactions: [],
   },
   {
     id: 'm-viaje',
@@ -41,6 +46,7 @@ const INITIAL_METAS = [
     targetPen: 5500,
     image:
       'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80',
+    transactions: [],
   },
 ];
 
@@ -65,10 +71,13 @@ const PRESET_IMAGES = [
 
 export function MetasScreen({ vaultBalanceUsdc }) {
   const [metas, setMetas] = useState(INITIAL_METAS);
+  const [selectedMetaId, setSelectedMetaId] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [targetPen, setTargetPen] = useState('3000');
   const [selectedImg, setSelectedImg] = useState(PRESET_IMAGES[0].url);
+
+  const selectedMeta = metas.find((m) => m.id === selectedMetaId) || null;
 
   const handleCreate = (e) => {
     e.preventDefault();
@@ -80,6 +89,7 @@ export function MetasScreen({ vaultBalanceUsdc }) {
         savedPen: 0,
         targetPen: Number(targetPen),
         image: selectedImg,
+        transactions: [],
       },
       ...prev,
     ]);
@@ -88,16 +98,88 @@ export function MetasScreen({ vaultBalanceUsdc }) {
     setShowCreate(false);
   };
 
-  const handleQuickAdd = (id) => {
+  const handleDeposit = (id, amountPen = 100) => {
     setMetas((prev) =>
       prev.map((m) =>
-        m.id === id ? { ...m, savedPen: Math.min(m.targetPen, m.savedPen + 100) } : m
+        m.id === id
+          ? {
+              ...m,
+              savedPen: Math.min(m.targetPen, m.savedPen + amountPen),
+              transactions: [
+                {
+                  id: `tx-${Date.now()}`,
+                  type: 'deposit',
+                  label: 'Aporte a meta',
+                  amountPen,
+                },
+                ...(m.transactions || []),
+              ],
+            }
+          : m
       )
     );
   };
 
+  const handleMoveToMeta = (fromId, toId, amountPen) => {
+    const targetMeta = metas.find((m) => m.id === toId);
+    const fromMeta = metas.find((m) => m.id === fromId);
+    setMetas((prev) =>
+      prev.map((m) => {
+        if (m.id === fromId) {
+          return {
+            ...m,
+            savedPen: Math.max(0, m.savedPen - amountPen),
+            transactions: [
+              {
+                id: `tx-out-${Date.now()}`,
+                type: 'move_out',
+                label: `Movido a ${targetMeta?.name || 'otra meta'}`,
+                amountPen,
+              },
+              ...(m.transactions || []),
+            ],
+          };
+        }
+        if (m.id === toId) {
+          return {
+            ...m,
+            savedPen: Math.min(m.targetPen, m.savedPen + amountPen),
+            transactions: [
+              {
+                id: `tx-in-${Date.now()}`,
+                type: 'deposit',
+                label: `Recibido de ${fromMeta?.name || 'otra meta'}`,
+                amountPen,
+              },
+              ...(m.transactions || []),
+            ],
+          };
+        }
+        return m;
+      })
+    );
+  };
+
+  const handleDeleteMeta = (id) => {
+    setMetas((prev) => prev.filter((m) => m.id !== id));
+    setSelectedMetaId(null);
+  };
+
+  if (selectedMeta) {
+    return (
+      <MetaDetailView
+        meta={selectedMeta}
+        allMetas={metas}
+        onBack={() => setSelectedMetaId(null)}
+        onDeposit={handleDeposit}
+        onMoveToMeta={handleMoveToMeta}
+        onDeleteMeta={handleDeleteMeta}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-28">
       {/* Header de Metas */}
       <div className="flex items-center justify-between">
         <div>
@@ -105,8 +187,8 @@ export function MetasScreen({ vaultBalanceUsdc }) {
             <Target className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <span>Tus Metas</span>
           </h2>
-          <p className="text-xs text-slate-500">
-            Visualiza y aporta a cada objetivo.
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Toca una meta para ver detalles y rendimiento.
           </p>
         </div>
         <button
@@ -123,10 +205,10 @@ export function MetasScreen({ vaultBalanceUsdc }) {
       {showCreate && (
         <form
           onSubmit={handleCreate}
-          className="rounded-3xl bg-white border border-indigo-200 p-4 space-y-3 shadow-sm"
+          className="rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/35 p-4 space-y-3 shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-indigo-700">Crear nueva meta</span>
+            <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300">Crear nueva meta</span>
             <button
               type="button"
               onClick={() => setShowCreate(false)}
@@ -140,7 +222,7 @@ export function MetasScreen({ vaultBalanceUsdc }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej. Comprar Laptop, Maestría..."
-            className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-900"
+            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-white"
           />
           <input
             type="number"
@@ -149,7 +231,7 @@ export function MetasScreen({ vaultBalanceUsdc }) {
             value={targetPen}
             onChange={(e) => setTargetPen(e.target.value)}
             placeholder="Monto objetivo en S/"
-            className="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900"
+            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 dark:text-white"
           />
           <div className="grid grid-cols-4 gap-2">
             {PRESET_IMAGES.map((img) => (
@@ -181,7 +263,8 @@ export function MetasScreen({ vaultBalanceUsdc }) {
           return (
             <div
               key={meta.id}
-              className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col"
+              onClick={() => setSelectedMetaId(meta.id)}
+              className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-500/50 transition-colors"
             >
               {/* Imagen */}
               <div className="relative h-28 w-full bg-gradient-to-br from-indigo-100 to-emerald-100 dark:from-indigo-950 dark:to-emerald-950">
@@ -223,7 +306,10 @@ export function MetasScreen({ vaultBalanceUsdc }) {
 
                 <button
                   type="button"
-                  onClick={() => handleQuickAdd(meta.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeposit(meta.id, 100);
+                  }}
                   className="w-full py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition-colors cursor-pointer"
                 >
                   + Aportar S/ 100
@@ -235,15 +321,15 @@ export function MetasScreen({ vaultBalanceUsdc }) {
       </div>
 
       {/* Respaldo en DeFindex */}
-      <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-2xl bg-white border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+      <div className="rounded-3xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 p-4 flex items-center gap-3">
+        <div className="w-9 h-9 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
           <Sparkles className="w-4 h-4" />
         </div>
         <div className="text-xs">
-          <p className="font-extrabold text-emerald-900">
+          <p className="font-extrabold text-emerald-900 dark:text-emerald-200">
             Respaldado por tu bóveda DeFindex (${Number(vaultBalanceUsdc).toFixed(2)} USDC)
           </p>
-          <p className="text-emerald-700">
+          <p className="text-emerald-700 dark:text-emerald-300/80">
             Cada sol ahorrado en tus metas genera rendimiento diario automático.
           </p>
         </div>
