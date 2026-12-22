@@ -101,8 +101,8 @@ export function MetasScreen({ vaultBalanceUsdc }) {
       {/* Header de Metas */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-            <Target className="w-5 h-5 text-indigo-600" />
+          <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <Target className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <span>Tus Metas</span>
           </h2>
           <p className="text-xs text-slate-500">
@@ -181,10 +181,10 @@ export function MetasScreen({ vaultBalanceUsdc }) {
           return (
             <div
               key={meta.id}
-              className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm flex flex-col"
+              className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col"
             >
               {/* Imagen */}
-              <div className="relative h-28 w-full bg-gradient-to-br from-indigo-100 to-emerald-100">
+              <div className="relative h-28 w-full bg-gradient-to-br from-indigo-100 to-emerald-100 dark:from-indigo-950 dark:to-emerald-950">
                 <img
                   src={meta.image}
                   alt={meta.name}
@@ -206,14 +206,14 @@ export function MetasScreen({ vaultBalanceUsdc }) {
               <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div>
-                    <span className="block text-sm font-black font-mono text-slate-900">
+                    <span className="block text-sm font-black font-mono text-slate-900 dark:text-white">
                       S/ {meta.savedPen.toLocaleString('es-PE')}
                     </span>
-                    <span className="block text-[10px] font-semibold text-slate-500">
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                       de S/ {meta.targetPen.toLocaleString('es-PE')}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300"
                       style={{ width: `${pct}%` }}
@@ -224,7 +224,7 @@ export function MetasScreen({ vaultBalanceUsdc }) {
                 <button
                   type="button"
                   onClick={() => handleQuickAdd(meta.id)}
-                  className="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-[11px] font-extrabold transition-colors cursor-pointer"
+                  className="w-full py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition-colors cursor-pointer"
                 >
                   + Aportar S/ 100
                 </button>

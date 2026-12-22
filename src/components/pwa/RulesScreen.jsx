@@ -34,8 +34,8 @@ export function RulesScreen({ rules, onSaveRules, onBack }) {
             </button>
           )}
           <div>
-            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <SlidersHorizontal className="w-5 h-5 text-indigo-600" />
+            <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               <span>Configuración de Reglas</span>
             </h2>
             <p className="text-xs text-slate-500">
@@ -52,15 +52,15 @@ export function RulesScreen({ rules, onSaveRules, onBack }) {
       </div>
 
       {/* Regla 1: Redondeo diario */}
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/20 flex items-center justify-center">
               <Coins className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Redondeo diario</h3>
-              <p className="text-xs text-slate-500">Redondea cada compra al múltiplo elegido</p>
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Redondeo diario</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Redondea cada compra al múltiplo elegido</p>
             </div>
           </div>
           <button
@@ -100,15 +100,15 @@ export function RulesScreen({ rules, onSaveRules, onBack }) {
       </div>
 
       {/* Regla 2: Impuesto al gustito */}
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-500/20 flex items-center justify-center">
               <Flame className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Impuesto al gustito</h3>
-              <p className="text-xs text-slate-500">Cargo extra por delivery, café o snacks</p>
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Impuesto al gustito</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Cargo extra por delivery, café o snacks</p>
             </div>
           </div>
           <button
@@ -148,15 +148,15 @@ export function RulesScreen({ rules, onSaveRules, onBack }) {
       </div>
 
       {/* Regla 3: Aporte fijo quincenal */}
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20 flex items-center justify-center">
               <CalendarClock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Aporte fijo quincenal</h3>
-              <p className="text-xs text-slate-500">Se suma automáticamente cada 15 y 30</p>
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Aporte fijo quincenal</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Se suma automáticamente cada 15 y 30</p>
             </div>
           </div>
           <button
