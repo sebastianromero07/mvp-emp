@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, Plus, Sparkles, X } from 'lucide-react';
+import { Target, Plus, X } from 'lucide-react';
 import { MetaDetailView } from './MetaDetailView';
 
 const INITIAL_METAS = [
@@ -318,21 +318,6 @@ export function MetasScreen({ vaultBalanceUsdc }) {
             </div>
           );
         })}
-      </div>
-
-      {/* Respaldo en DeFindex */}
-      <div className="rounded-3xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 p-4 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-          <Sparkles className="w-4 h-4" />
-        </div>
-        <div className="text-xs">
-          <p className="font-extrabold text-emerald-900 dark:text-emerald-200">
-            Respaldado por tu bóveda DeFindex (${Number(vaultBalanceUsdc).toFixed(2)} USDC)
-          </p>
-          <p className="text-emerald-700 dark:text-emerald-300/80">
-            Cada sol ahorrado en tus metas genera rendimiento diario automático.
-          </p>
-        </div>
       </div>
     </div>
   );

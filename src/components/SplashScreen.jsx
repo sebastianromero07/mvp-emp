@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Wallet, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { FinCapitalLogo } from './pwa/FinCapitalLogo';
 
 export function SplashScreen({ onComplete }) {
   // 'INTRO' (Netflix Ta-dum sequence) -> 'BLUR_PROMPT' (Blurred screen with "Continuar" button)
@@ -111,29 +112,30 @@ export function SplashScreen({ onComplete }) {
             />
           </div>
 
-          {/* Center Title: "BOLSILLO" zooming in with luminous glow */}
+          {/* Center Title: "FINCAPITAL" zooming in with luminous glow */}
           <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
             <div
-              className="relative"
+              className="relative flex flex-col items-center"
               style={{ animation: 'netflixZoomIn 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}
             >
+              <FinCapitalLogo className="w-20 h-20 mb-4" showBadge={false} />
               <h1
-                className="text-5xl sm:text-7xl md:text-8xl font-black uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-200 to-indigo-400 drop-shadow-[0_0_45px_rgba(99,102,241,0.9)]"
+                className="text-4xl sm:text-6xl md:text-7xl font-black uppercase text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-400 drop-shadow-[0_0_45px_rgba(56,189,248,0.65)]"
                 style={{
                   fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-                  letterSpacing: '0.3em',
+                  letterSpacing: '0.28em',
                   animation: 'netflixPulseGlow 2s ease-in-out infinite',
                 }}
               >
-                BOLSILLO
+                FINCAPITAL
               </h1>
 
               {/* Horizontal lens sweep streak */}
               <div className="absolute -bottom-2 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee] animate-pulse" />
             </div>
 
-            <span className="text-xs uppercase tracking-[0.4em] text-indigo-300/80 font-bold mt-4 opacity-80 animate-fade-in">
-              Estancos Financieros
+            <span className="text-xs uppercase tracking-[0.4em] text-cyan-300/80 font-bold mt-4 opacity-80 animate-fade-in">
+              Alcancía Inteligente USDC
             </span>
           </div>
         </div>
@@ -149,19 +151,19 @@ export function SplashScreen({ onComplete }) {
 
           {/* Center Card */}
           <div className="relative z-10 max-w-sm w-full flex flex-col items-center">
-            {/* Wallet Brand Icon with glowing ring */}
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 p-0.5 shadow-2xl shadow-indigo-500/40 mb-5 animate-scale-up">
-              <div className="w-full h-full bg-slate-900 rounded-[22px] flex items-center justify-center text-indigo-400">
-                <Wallet className="w-9 h-9 text-indigo-400" />
+            {/* FinCapital Brand Icon */}
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-cyan-500/40 to-purple-600/40 p-0.5 shadow-2xl shadow-cyan-500/25 mb-5 animate-scale-up">
+              <div className="w-full h-full bg-[#0A0F1D] rounded-[22px] flex items-center justify-center p-2">
+                <FinCapitalLogo className="w-full h-full" showBadge={false} />
               </div>
             </div>
 
             {/* Brand Title & Description */}
             <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2">
-              Bolsillo
+              FinCapital
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 font-medium max-w-xs leading-relaxed mb-8">
-              Tu billetera inteligente con control por espacios estancos y metas financieras.
+              Tu alcancía inteligente en USDC con redondeo automático, metas y rendimiento diario.
             </p>
 
             {/* Center "Continuar" Button requested by user */}

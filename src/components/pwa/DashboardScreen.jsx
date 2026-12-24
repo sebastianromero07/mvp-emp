@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import {
-  PiggyBank,
-  TrendingUp,
   Plus,
   Mail,
-  Sparkles,
-  ArrowUpRight,
+  SlidersHorizontal,
   Flame,
   CheckCircle2,
+  ShieldCheck,
+  ArrowDownToLine,
 } from 'lucide-react';
+import { DepositMethodsView } from './DepositMethodsView';
+import { SweepWithdrawScreen } from './SweepWithdrawScreen';
 
 const SAMPLE_EMAILS = [
   'BCP: Realizaste un consumo en Starbucks Jockey por S/ 14.20',
@@ -17,13 +18,71 @@ const SAMPLE_EMAILS = [
   'BBVA: Compra en Bembos Miraflores por S/ 23.50',
 ];
 
-export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
+function UsFlagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs">
+      <rect width="24" height="24" fill="#FFFFFF" />
+      <rect y="0" width="24" height="2.4" fill="#DC2626" />
+      <rect y="4.8" width="24" height="2.4" fill="#DC2626" />
+      <rect y="9.6" width="24" height="2.4" fill="#DC2626" />
+      <rect y="14.4" width="24" height="2.4" fill="#DC2626" />
+      <rect y="19.2" width="24" height="2.4" fill="#DC2626" />
+      <rect width="12" height="12" fill="#1E3A8A" />
+      <circle cx="3.5" cy="3.5" r="0.9" fill="#FFFFFF" />
+      <circle cx="8.5" cy="3.5" r="0.9" fill="#FFFFFF" />
+      <circle cx="6" cy="6" r="0.9" fill="#FFFFFF" />
+      <circle cx="3.5" cy="8.5" r="0.9" fill="#FFFFFF" />
+      <circle cx="8.5" cy="8.5" r="0.9" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+export function DashboardScreen({
+  dashboard,
+  activeSubView,
+  onChangeSubView,
+  onAddConsumption,
+  onCreateQuote,
+  onConfirmSweep,
+  onWithdraw,
+  onGoToRules,
+}) {
   const [showSimulator, setShowSimulator] = useState(false);
+  const [showAudit, setShowAudit] = useState(false);
   const [rawEmail, setRawEmail] = useState(SAMPLE_EMAILS[0]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
 
-  const { piggybank, vault } = dashboard;
+  const { piggybank, vault, stellar } = dashboard;
+
+  // Sub-vistas dentro de la misma pantalla Inicio (sin cambiar de pestaña del footer)
+  if (activeSubView === 'deposit') {
+    return <DepositMethodsView onBack={() => onChangeSubView(null)} />;
+  }
+  if (activeSubView === 'abonar') {
+    return (
+      <SweepWithdrawScreen
+        dashboard={dashboard}
+        mode="sweep"
+        onCreateQuote={onCreateQuote}
+        onConfirmSweep={onConfirmSweep}
+        onWithdraw={onWithdraw}
+        onBack={() => onChangeSubView(null)}
+      />
+    );
+  }
+  if (activeSubView === 'withdraw') {
+    return (
+      <SweepWithdrawScreen
+        dashboard={dashboard}
+        mode="withdraw"
+        onCreateQuote={onCreateQuote}
+        onConfirmSweep={onConfirmSweep}
+        onWithdraw={onWithdraw}
+        onBack={() => onChangeSubView(null)}
+      />
+    );
+  }
 
   const handleSimulate = async (e) => {
     e.preventDefault();
@@ -33,7 +92,7 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
     try {
       const added = await onAddConsumption({ raw_email_text: rawEmail });
       setFeedback(
-        `+${added.bank}: ${added.merchant} (S/ ${added.amount_pen.toFixed(2)}) → Sumaste S/ ${added.total_saved_pen.toFixed(2)} a tu alcancía`
+        `+${added.bank}: ${added.merchant} (S/ ${added.amount_pen.toFixed(2)}) → Sumaste S/ ${added.total_saved_pen.toFixed(2)} a tu ahorro`
       );
       setShowSimulator(false);
     } finally {
@@ -42,8 +101,7 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
   };
 
   return (
-    <div className="space-y-4 pb-24">
-      {/* Feedback banner */}
+    <div className="space-y-4 pb-28">
       {feedback && (
         <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -51,92 +109,129 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
         </div>
       )}
 
-      {/* Número 1: Tu alcancía pendiente de la quincena */}
-      <div className="rounded-3xl bg-gradient-to-br from-indigo-50 via-white to-white dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 border border-indigo-200 dark:border-indigo-500/30 p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Bloque 1: Tu cuenta en Dólares */}
+      <div className="rounded-3xl bg-gradient-to-b from-indigo-600 via-indigo-700 to-slate-900 dark:from-indigo-700 dark:via-indigo-950 dark:to-slate-950 text-white p-6 shadow-xl shadow-indigo-500/20 space-y-5">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-300">
-              <PiggyBank className="w-5 h-5" />
-            </div>
+            <UsFlagIcon />
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                Alcancía pendiente de la quincena
+              <p className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Tu cuenta en Dólares
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Juntado de tus últimos {piggybank.consumos_count} consumos
+              <p className="text-[11px] text-indigo-200">
+                Saldo disponible en billetera
               </p>
             </div>
           </div>
+
           <button
             type="button"
-            onClick={onGoToSweep}
-            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1 transition-colors cursor-pointer shadow-sm shrink-0"
+            onClick={() => setShowAudit((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors cursor-pointer shrink-0"
           >
-            <span>Barrer</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+            <span>Auditar</span>
           </button>
         </div>
 
-        <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-black tracking-tight font-mono text-slate-900 dark:text-white">
-            S/ {Number(piggybank.pending_pen).toFixed(2)}
-          </span>
+        <div className="text-center space-y-1">
+          <div className="flex items-baseline justify-center gap-2">
+            <span className="text-4xl font-black tracking-tight font-mono text-white">
+              ${Number(vault.balance_usdc).toFixed(2)}
+            </span>
+            <span className="text-sm font-extrabold text-emerald-300">
+              USD
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
-          <span>Redondeos, gustitos y aporte quincenal</span>
+        {/* 2 opciones circulares: Depositar y Retirar */}
+        <div className="flex items-center justify-center gap-10 pt-1">
           <button
             type="button"
-            onClick={() => setShowSimulator((v) => !v)}
-            className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 cursor-pointer shrink-0"
+            onClick={() => onChangeSubView('deposit')}
+            className="flex flex-col items-center gap-1.5 cursor-pointer group"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Simular consumo</span>
+            <div className="w-12 h-12 rounded-full bg-white/15 group-hover:bg-emerald-500 transition-colors flex items-center justify-center">
+              <Plus className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xs font-bold text-indigo-100">Depositar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSubView('withdraw')}
+            className="flex flex-col items-center gap-1.5 cursor-pointer group"
+          >
+            <div className="w-12 h-12 rounded-full bg-white/15 group-hover:bg-white/25 transition-colors flex items-center justify-center">
+              <ArrowDownToLine className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xs font-bold text-indigo-100">Retirar</span>
           </button>
         </div>
+
+        {showAudit && (
+          <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-1 text-indigo-100">
+            <p className="font-bold text-white">
+              Auditoría criptográfica ({stellar?.network || 'TESTNET'})
+            </p>
+            <p className="font-mono break-all text-[10px] text-indigo-200/80">
+              Llave pública: {stellar?.public_key}
+            </p>
+            <p className="text-emerald-300 font-semibold">
+              ✓ Reserva verificada 1:1 en dólares digitales
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* Número 2: Tu bóveda invertida en USDC */}
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-white dark:from-emerald-950/70 dark:via-slate-900 dark:to-slate-900 border border-emerald-200 dark:border-emerald-500/30 p-5 shadow-sm space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/30 flex items-center justify-center text-emerald-600 dark:text-emerald-300">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                Tu bóveda invertida (DeFindex)
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{vault.vault_name}</p>
-            </div>
-          </div>
-          <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 shrink-0">
-            +{vault.apy_percent}% APY
-          </span>
+      {/* Bloque 2: Ahorro pendiente a depositar (verde esmeralda) */}
+      <div className="rounded-3xl bg-gradient-to-b from-emerald-600 via-emerald-700 to-slate-900 dark:from-emerald-600 dark:via-emerald-900 dark:to-slate-950 text-white p-6 shadow-xl shadow-emerald-500/20 space-y-5">
+        <div className="text-center space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-100">
+            Ahorro pendiente a depositar
+          </p>
+          <p className="text-4xl font-black tracking-tight font-mono text-white">
+            S/ {Number(piggybank.pending_pen).toFixed(2)}
+          </p>
+          <p className="text-xs text-emerald-100/90">
+            De tus últimos {piggybank.consumos_count} consumos y reglas activas
+          </p>
         </div>
 
-        <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-black tracking-tight font-mono text-slate-900 dark:text-white">
-            ${Number(vault.balance_usdc).toFixed(2)}
-          </span>
-          <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">USDC</span>
-        </div>
+        {/* Solo 2 opciones circulares: Abonar y Reglas */}
+        <div className="flex items-center justify-center gap-10 pt-1">
+          <button
+            type="button"
+            onClick={() => onChangeSubView('abonar')}
+            className="flex flex-col items-center gap-1.5 cursor-pointer group"
+          >
+            <div className="w-12 h-12 rounded-full bg-white/15 group-hover:bg-indigo-500 transition-colors flex items-center justify-center">
+              <Plus className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xs font-bold text-emerald-100">Abonar</span>
+          </button>
 
-        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300/90 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>
-            +{vault.apy_percent}% APY estimado • +${Number(vault.daily_yield_usdc).toFixed(2)} hoy
-          </span>
-        </p>
+          <button
+            type="button"
+            onClick={onGoToRules}
+            className="flex flex-col items-center gap-1.5 cursor-pointer group"
+          >
+            <div className="w-12 h-12 rounded-full bg-white/15 group-hover:bg-white/25 transition-colors flex items-center justify-center">
+              <SlidersHorizontal className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xs font-bold text-emerald-100">Reglas</span>
+          </button>
+        </div>
       </div>
 
       {/* Simulador de correo bancario BCP / Interbank / BBVA / Yape */}
       {showSimulator && (
         <form
           onSubmit={handleSimulate}
-          className="rounded-3xl bg-white border border-indigo-200 p-4 space-y-3 shadow-sm animate-fade-in"
+          className="rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/35 p-4 space-y-3 shadow-sm animate-fade-in"
         >
-          <div className="flex items-center gap-2 text-xs font-bold text-indigo-700">
+          <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">
             <Mail className="w-4 h-4" />
             <span>Pega una notificación de BCP, Interbank, BBVA o Yape</span>
           </div>
@@ -144,7 +239,7 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
             rows={2}
             value={rawEmail}
             onChange={(e) => setRawEmail(e.target.value)}
-            className="w-full rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white"
+            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
           />
           <div className="flex flex-wrap gap-1.5">
             {SAMPLE_EMAILS.map((sample, i) => (
@@ -152,7 +247,7 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
                 key={i}
                 type="button"
                 onClick={() => setRawEmail(sample)}
-                className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 Ejemplo {i + 1}
               </button>
@@ -172,16 +267,21 @@ export function DashboardScreen({ dashboard, onAddConsumption, onGoToSweep }) {
       <div className="rounded-3xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Consumos de esta quincena
+            Consumos de esta quincena ({piggybank.consumptions.length})
           </h3>
-          <span className="text-[11px] font-semibold text-slate-400">
-            {piggybank.consumptions.length} registros
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowSimulator((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Simular consumo</span>
+          </button>
         </div>
 
         {piggybank.consumptions.length === 0 ? (
           <p className="text-xs text-slate-400 py-4 text-center">
-            Acabas de barrer tu alcancía. Tus nuevos consumos aparecerán aquí.
+            Acabas de depositar tu ahorro. Tus nuevos consumos aparecerán aquí.
           </p>
         ) : (
           <div className="space-y-2">

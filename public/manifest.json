@@ -1,6 +1,6 @@
 {
-  "name": "Bolsillos - Presupuesto y Metas",
-  "short_name": "Bolsillos",
+  "name": "FinCapital - Alcancía Automática USDC",
+  "short_name": "FinCapital",
   "description": "App de presupuestos estancos, objetivos de ahorro y control de finanzas personales.",
   "start_url": "/",
   "display": "standalone",

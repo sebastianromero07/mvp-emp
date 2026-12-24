@@ -5,7 +5,6 @@ import {
   ArrowLeftRight,
   Info,
   MoreHorizontal,
-  Sparkles,
   Trash2,
   CheckCircle2,
   Receipt,
@@ -361,12 +360,6 @@ export function MetaDetailView({
             />
           </svg>
         </div>
-      </div>
-
-      {/* Nota de respaldo */}
-      <div className="rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/25 px-3.5 py-2.5 flex items-center gap-2 text-[11px] text-indigo-800 dark:text-indigo-200">
-        <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-        <span>Tus aportes se invierten automáticamente en DeFindex (USDC).</span>
       </div>
     </div>
   );

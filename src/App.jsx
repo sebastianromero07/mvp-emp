@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import {
-  PiggyBank,
+  Home,
   Target,
-  QrCode,
+  Menu,
   Settings,
-  Wallet,
-  ShieldCheck,
+  User,
   Sun,
   Moon,
 } from 'lucide-react';
-import { SplashScreen } from './components/SplashScreen';
+import { FinCapitalLogo } from './components/pwa/FinCapitalLogo';
 import { AuthVaultScreen } from './components/pwa/AuthVaultScreen';
 import { DashboardScreen } from './components/pwa/DashboardScreen';
 import { MetasScreen } from './components/pwa/MetasScreen';
-import { RulesScreen } from './components/pwa/RulesScreen';
-import { SweepWithdrawScreen } from './components/pwa/SweepWithdrawScreen';
+import { SettingsScreen } from './components/pwa/SettingsScreen';
+import { RulesModal } from './components/pwa/RulesModal';
+import { MenuScreen } from './components/pwa/MenuScreen';
 import {
   registerPasskeyAccount,
   updateUserRules,
@@ -26,10 +26,10 @@ import {
 } from './lib/apiClient';
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
   const [dashboard, setDashboard] = useState(null);
-  const [apiSource, setApiSource] = useState('local');
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'metas' | 'menu' | 'settings'
+  const [homeSubView, setHomeSubView] = useState(null); // null | 'deposit' | 'abonar' | 'withdraw'
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => {
     try {
       return localStorage.getItem('bolsillo_theme') === 'dark';
@@ -50,83 +50,71 @@ export default function App() {
   const handleRegistered = async (email, credentialId) => {
     const res = await registerPasskeyAccount(email, credentialId);
     setDashboard(res.data);
-    setApiSource(res.source);
     setActiveTab('dashboard');
+    setHomeSubView(null);
   };
 
   const handleSaveRules = async (nextRules) => {
     const res = await updateUserRules(dashboard.user_id, nextRules);
     setDashboard(res.data);
-    setApiSource(res.source);
   };
 
   const handleAddConsumption = async (payload) => {
     const res = await addConsumption(dashboard.user_id, payload);
     setDashboard(res.data);
-    setApiSource(res.source);
     return res.added;
   };
 
   const handleCreateQuote = async () => {
     const res = await createSweepQuote(dashboard.user_id);
-    setApiSource(res.source);
     return res.quote;
   };
 
   const handleConfirmSweep = async (refCode, paidAmountPen, sig) => {
     const res = await confirmSweepPayment(dashboard.user_id, refCode, paidAmountPen, sig);
     setDashboard(res.data);
-    setApiSource(res.source);
   };
 
   const handleWithdraw = async (payload) => {
     const res = await withdrawVaultUsdc(dashboard.user_id, payload);
     setDashboard(res.data);
-    setApiSource(res.source);
     return res;
   };
 
   const handleLogout = () => {
     clearLocalSession();
     setDashboard(null);
+    setIsRulesOpen(false);
+    setHomeSubView(null);
     setActiveTab('dashboard');
   };
 
-  if (showSplash) {
-    return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  }
-
-  // Pantalla 1: Registro y Bóveda Instantánea (30 segundos)
   if (!dashboard) {
     return <AuthVaultScreen onRegistered={handleRegistered} />;
   }
 
-  const shortKey = dashboard.stellar?.public_key
-    ? `${dashboard.stellar.public_key.slice(0, 5)}...${dashboard.stellar.public_key.slice(-4)}`
-    : 'Stellar';
+  const rawName = (dashboard.email || 'Usuario').split('@')[0].replace(/[._-]+/g, ' ');
+  const userName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white transition-colors">
-      {/* Header móvil limpio y responsivo sin solaparse con iOS */}
+      {/* Header móvil limpio y responsivo */}
       <header className="w-full bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 shadow-xs pt-6 pb-3.5 sm:pt-4">
         <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center shadow-xs shrink-0">
-              <Wallet className="w-4 h-4 text-white" />
-            </div>
+            <FinCapitalLogo className="w-9 h-9" />
             <div className="min-w-0">
               <h1 className="text-sm font-black tracking-tight leading-none text-slate-900 dark:text-white truncate">
-                Bolsillo
+                FinCapital
               </h1>
-              <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate">{shortKey}</span>
+              <div className="flex items-center gap-1 mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <User className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span className="truncate">{userName}</span>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Botón Modo Claro / Oscuro */}
             <button
               type="button"
               onClick={() => setIsDark((d) => !d)}
@@ -137,14 +125,13 @@ export default function App() {
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* Botón Reglas (Configuración) */}
             <button
               type="button"
-              onClick={() => setActiveTab(activeTab === 'rules' ? 'dashboard' : 'rules')}
-              title="Configuración de Reglas"
-              aria-label="Configuración de Reglas"
+              onClick={() => setActiveTab(activeTab === 'settings' ? 'dashboard' : 'settings')}
+              title="Configuración"
+              aria-label="Configuración"
               className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                activeTab === 'rules'
+                activeTab === 'settings'
                   ? 'bg-indigo-600 border-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
@@ -160,45 +147,76 @@ export default function App() {
         {activeTab === 'dashboard' && (
           <DashboardScreen
             dashboard={dashboard}
+            activeSubView={homeSubView}
+            onChangeSubView={setHomeSubView}
             onAddConsumption={handleAddConsumption}
-            onGoToSweep={() => setActiveTab('sweep')}
+            onCreateQuote={handleCreateQuote}
+            onConfirmSweep={handleConfirmSweep}
+            onWithdraw={handleWithdraw}
+            onGoToRules={() => setIsRulesOpen(true)}
           />
         )}
         {activeTab === 'metas' && (
           <MetasScreen vaultBalanceUsdc={dashboard.vault.balance_usdc} />
         )}
-        {activeTab === 'rules' && (
-          <RulesScreen
-            rules={dashboard.rules}
-            onSaveRules={handleSaveRules}
+        {activeTab === 'menu' && (
+          <MenuScreen
+            history={dashboard.history}
+            onOpenDeposit={() => {
+              setActiveTab('dashboard');
+              setHomeSubView('deposit');
+            }}
+            onOpenAbonar={() => {
+              setActiveTab('dashboard');
+              setHomeSubView('abonar');
+            }}
+            onOpenWithdraw={() => {
+              setActiveTab('dashboard');
+              setHomeSubView('withdraw');
+            }}
+            onOpenRules={() => setIsRulesOpen(true)}
+            onOpenMetas={() => setActiveTab('metas')}
+            onOpenSettings={() => setActiveTab('settings')}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsScreen
+            userName={userName}
+            email={dashboard.email}
+            stellarPublicKey={dashboard.stellar?.public_key}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((d) => !d)}
             onBack={() => setActiveTab('dashboard')}
             onLogout={handleLogout}
           />
         )}
-        {activeTab === 'sweep' && (
-          <SweepWithdrawScreen
-            dashboard={dashboard}
-            onCreateQuote={handleCreateQuote}
-            onConfirmSweep={handleConfirmSweep}
-            onWithdraw={handleWithdraw}
-          />
-        )}
       </main>
 
-      {/* Footer flotante estilo cápsula */}
+      {/* Ventana flotante de Reglas */}
+      <RulesModal
+        isOpen={isRulesOpen}
+        rules={dashboard.rules}
+        onSaveRules={handleSaveRules}
+        onClose={() => setIsRulesOpen(false)}
+      />
+
+      {/* Footer flotante estilo cápsula (Inicio | Metas | Menú) */}
       <nav className="fixed bottom-4 inset-x-4 z-30 max-w-sm mx-auto rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 shadow-xl shadow-slate-900/10 dark:shadow-black/40 p-1.5">
         <div className="grid grid-cols-3 gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => {
+              setActiveTab('dashboard');
+              setHomeSubView(null);
+            }}
             className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
               activeTab === 'dashboard'
                 ? 'text-white bg-indigo-600 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <PiggyBank className="w-4 h-4" />
-            <span>Alcancía</span>
+            <Home className="w-4 h-4" />
+            <span>Inicio</span>
           </button>
 
           <button
@@ -216,15 +234,15 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('sweep')}
+            onClick={() => setActiveTab('menu')}
             className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
-              activeTab === 'sweep'
-                ? 'text-white bg-emerald-600 shadow-sm'
+              activeTab === 'menu'
+                ? 'text-white bg-indigo-600 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <QrCode className="w-4 h-4" />
-            <span>Barrido</span>
+            <Menu className="w-4 h-4" />
+            <span>Menú</span>
           </button>
         </div>
       </nav>

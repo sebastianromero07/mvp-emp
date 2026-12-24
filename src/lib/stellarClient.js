@@ -26,7 +26,7 @@ export async function createPasskeyCredential(email) {
       publicKey: {
         challenge,
         rp: {
-          name: 'Bolsillo DeFindex',
+          name: 'FinCapital',
           id: window.location.hostname || 'localhost',
         },
         user: {
