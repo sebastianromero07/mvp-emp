@@ -4,7 +4,7 @@ import {
   Flame,
   CalendarClock,
   ChevronRight,
-  X,
+  ArrowLeft,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -30,40 +30,34 @@ export function RulesModal({ isOpen, rules, onSaveRules, onClose }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header del modal */}
+    <div className="fixed inset-0 z-50 bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white overflow-y-auto animate-slide-in-right">
+      <div className="max-w-md mx-auto px-4 pt-5 pb-10 space-y-5">
+        {/* Header del panel deslizante */}
         <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white">
-              Reglas de ahorro
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Toca una regla para configurarla.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {savedMsg && (
-              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 rounded-full">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Guardado
-              </span>
-            )}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-slate-900 cursor-pointer"
-              aria-label="Cerrar reglas"
+              className="p-2 -ml-2 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Volver"
             >
-              <X className="w-4 h-4" />
+              <ArrowLeft className="w-5 h-5" />
             </button>
+            <div>
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                Reglas de ahorro
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Toca una regla para configurarla.
+              </p>
+            </div>
           </div>
+          {savedMsg && (
+            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 rounded-full">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Guardado
+            </span>
+          )}
         </div>
 
         {/* Lista de reglas estilo captura 3 */}

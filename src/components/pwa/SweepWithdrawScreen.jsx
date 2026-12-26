@@ -139,7 +139,14 @@ export function SweepWithdrawScreen({
   };
 
   return (
-    <div className="space-y-4 pb-28 animate-fade-in">
+    <div
+      className={
+        onBack
+          ? 'fixed inset-0 z-40 bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white overflow-y-auto animate-slide-in-right'
+          : 'space-y-4 pb-28 animate-fade-in'
+      }
+    >
+      <div className={onBack ? 'max-w-md mx-auto px-4 pt-5 pb-10 space-y-4' : 'space-y-4'}>
       {onBack && (
         <div className="flex items-center gap-2.5">
           <button
@@ -320,6 +327,7 @@ export function SweepWithdrawScreen({
           </p>
         </form>
       )}
+      </div>
     </div>
   );
 }

@@ -75,7 +75,8 @@ export function DepositMethodsView({ onBack }) {
   };
 
   return (
-    <div className="space-y-4 pb-28 animate-fade-in">
+    <div className="fixed inset-0 z-40 bg-slate-50 dark:bg-[#070B14] text-slate-900 dark:text-white overflow-y-auto animate-slide-in-right">
+      <div className="max-w-md mx-auto px-4 pt-5 pb-10 space-y-4">
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -168,6 +169,7 @@ export function DepositMethodsView({ onBack }) {
           </button>
         </form>
       )}
+      </div>
     </div>
   );
 }
