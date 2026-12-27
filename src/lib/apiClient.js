@@ -295,6 +295,10 @@ export async function withdrawVaultUsdc(userId, payload) {
   }
 }
 
+export function loadLocalSession() {
+  return loadLocal();
+}
+
 export function clearLocalSession() {
   try {
     localStorage.removeItem(LOCAL_STORAGE_KEY);

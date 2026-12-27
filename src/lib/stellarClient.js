@@ -1,85 +1,39 @@
-// Real Stellar Testnet Keypair (StrKey + CRC16-XModem), AES-GCM PIN encryption, Friendbot & optional Face ID
+// Real Stellar Testnet SDK client: Keypair, AES-GCM PIN encryption, Friendbot, Trustline USDC & Payments
+import {
+  Asset,
+  Horizon,
+  Keypair,
+  Networks,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  BASE_FEE,
+} from '@stellar/stellar-sdk';
 
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const WALLET_STORAGE_KEY = 'fincapital_stellar_wallet_v1';
+const SESSION_SEED_KEY = 'fincapital_unlocked_seed_session';
 
 export const HORIZON_TESTNET_URL = 'https://horizon-testnet.stellar.org';
 export const FRIENDBOT_URL = 'https://friendbot.stellar.org';
+export const USDC_TESTNET_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+export const USDC_TESTNET_ASSET = new Asset('USDC', USDC_TESTNET_ISSUER);
 
-function crc16XModem(bytes) {
-  let crc = 0x0000;
-  for (let i = 0; i < bytes.length; i += 1) {
-    crc ^= bytes[i] << 8;
-    for (let j = 0; j < 8; j += 1) {
-      if (crc & 0x8000) {
-        crc = ((crc << 1) ^ 0x1021) & 0xffff;
-      } else {
-        crc = (crc << 1) & 0xffff;
-      }
-    }
-  }
-  return crc;
-}
-
-function base32Encode(bytes) {
-  let bits = 0;
-  let value = 0;
-  let output = '';
-  for (let i = 0; i < bytes.length; i += 1) {
-    value = (value << 8) | bytes[i];
-    bits += 8;
-    while (bits >= 5) {
-      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) {
-    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
-  }
-  return output;
-}
-
-export function encodeStellarStrKey(versionByte, raw32Bytes) {
-  const payload = new Uint8Array(1 + 32 + 2);
-  payload[0] = versionByte;
-  payload.set(raw32Bytes, 1);
-  const crc = crc16XModem(payload.subarray(0, 33));
-  payload[33] = crc & 0xff;
-  payload[34] = (crc >>> 8) & 0xff;
-  return base32Encode(payload);
-}
+const server = new Horizon.Server(HORIZON_TESTNET_URL);
 
 export async function generateStellarTestnetKeypair() {
-  if (typeof window !== 'undefined' && window.crypto?.subtle?.generateKey) {
-    try {
-      const kp = await window.crypto.subtle.generateKey(
-        { name: 'Ed25519' },
-        true,
-        ['sign', 'verify']
-      );
-      const spki = new Uint8Array(await window.crypto.subtle.exportKey('spki', kp.publicKey));
-      const pkcs8 = new Uint8Array(await window.crypto.subtle.exportKey('pkcs8', kp.privateKey));
-      const rawPub = spki.slice(-32);
-      const rawSec = pkcs8.slice(-32);
-      return {
-        publicKey: encodeStellarStrKey(6 << 3, rawPub), // G...
-        secretSeed: encodeStellarStrKey(18 << 3, rawSec), // S...
-      };
-    } catch {
-      // Fallback to CSPRNG 32-byte StrKey if Ed25519 export is unavailable
-    }
-  }
-
-  const rawPub = new Uint8Array(32);
-  const rawSec = new Uint8Array(32);
-  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-    window.crypto.getRandomValues(rawPub);
-    window.crypto.getRandomValues(rawSec);
-  }
+  const kp = Keypair.random();
   return {
-    publicKey: encodeStellarStrKey(6 << 3, rawPub),
-    secretSeed: encodeStellarStrKey(18 << 3, rawSec),
+    publicKey: kp.publicKey(),
+    secretSeed: kp.secret(),
   };
+}
+
+export function isValidStellarAddress(address) {
+  try {
+    return StrKey.isValidEd25519PublicKey((address || '').trim());
+  } catch {
+    return false;
+  }
 }
 
 function toBase64(bytes) {
@@ -155,9 +109,28 @@ export async function decryptSeedWithPin(encryptedJson, pin) {
       key,
       fromBase64(parsed.cipher)
     );
-    return new TextDecoder().decode(plain);
+    const seed = new TextDecoder().decode(plain);
+    setSessionUnlockedSeed(seed);
+    return seed;
   } catch {
     throw new Error('PIN incorrecto. Intenta nuevamente.');
+  }
+}
+
+export function setSessionUnlockedSeed(seed) {
+  try {
+    if (seed) sessionStorage.setItem(SESSION_SEED_KEY, seed);
+    else sessionStorage.removeItem(SESSION_SEED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function getSessionUnlockedSeed() {
+  try {
+    return sessionStorage.getItem(SESSION_SEED_KEY) || null;
+  } catch {
+    return null;
   }
 }
 
@@ -165,7 +138,7 @@ export function saveEncryptedWallet(walletInfo) {
   try {
     localStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(walletInfo));
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }
 
@@ -203,19 +176,99 @@ export async function fundWithFriendbotTestnet(publicKey) {
 
 export async function fetchTestnetAccountStatus(publicKey) {
   try {
-    const res = await fetch(`${HORIZON_TESTNET_URL}/accounts/${encodeURIComponent(publicKey)}`);
-    if (res.ok) {
-      const data = await res.json();
-      const xlm = (data.balances || []).find((b) => b.asset_type === 'native');
-      return {
-        exists: true,
-        xlmBalance: xlm ? Number(xlm.balance).toFixed(2) : '0.00',
-      };
-    }
+    const account = await server.loadAccount(publicKey);
+    const xlm = account.balances.find((b) => b.asset_type === 'native');
+    const usdc =
+      account.balances.find(
+        (b) => b.asset_code === 'USDC' && b.asset_issuer === USDC_TESTNET_ISSUER
+      ) || account.balances.find((b) => b.asset_code === 'USDC');
+    return {
+      exists: true,
+      xlmBalance: xlm ? Number(xlm.balance).toFixed(2) : '0.00',
+      usdcBalance: usdc ? Number(usdc.balance).toFixed(2) : '0.00',
+      hasUsdcTrustline: Boolean(usdc),
+    };
   } catch {
-    // ignore
+    return {
+      exists: false,
+      xlmBalance: '0.00',
+      usdcBalance: '0.00',
+      hasUsdcTrustline: false,
+    };
   }
-  return { exists: false, xlmBalance: '0.00' };
+}
+
+export async function ensureUsdcTrustlineTestnet(secretSeed) {
+  const sourceKeypair = Keypair.fromSecret(secretSeed);
+  const account = await server.loadAccount(sourceKeypair.publicKey());
+  const already = account.balances.some(
+    (b) => b.asset_code === 'USDC' && b.asset_issuer === USDC_TESTNET_ISSUER
+  );
+  if (already) return { added: false, already: true };
+
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.changeTrust({ asset: USDC_TESTNET_ASSET }))
+    .setTimeout(30)
+    .build();
+
+  tx.sign(sourceKeypair);
+  const result = await server.submitTransaction(tx);
+  return { added: true, hash: result.hash };
+}
+
+export async function sendStellarTestnetPayment({
+  secretSeed,
+  destinationPublicKey,
+  amount,
+  assetType = 'USDC',
+}) {
+  const dest = (destinationPublicKey || '').trim();
+  if (!isValidStellarAddress(dest)) {
+    throw new Error('Dirección Stellar destino inválida (debe iniciar con G... y tener 56 caracteres).');
+  }
+  const numAmount = Number(amount);
+  if (!numAmount || numAmount <= 0) {
+    throw new Error('El monto debe ser mayor a 0.');
+  }
+
+  const sourceKeypair = Keypair.fromSecret(secretSeed);
+  const account = await server.loadAccount(sourceKeypair.publicKey());
+
+  // Verify destination exists & has USDC trustline if sending USDC
+  if (assetType === 'USDC') {
+    const destStatus = await fetchTestnetAccountStatus(dest);
+    if (!destStatus.exists) {
+      throw new Error('La cuenta destino no existe en Stellar Testnet (primero debe crearse y fondearse).');
+    }
+    if (!destStatus.hasUsdcTrustline) {
+      throw new Error('La cuenta destino aún no activó su trustline de USDC Testnet.');
+    }
+  }
+
+  const asset = assetType === 'USDC' ? USDC_TESTNET_ASSET : Asset.native();
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.payment({
+        destination: dest,
+        asset,
+        amount: numAmount.toFixed(7),
+      })
+    )
+    .setTimeout(30)
+    .build();
+
+  tx.sign(sourceKeypair);
+  const result = await server.submitTransaction(tx);
+  return {
+    hash: result.hash,
+    explorerTxUrl: `https://stellar.expert/explorer/testnet/tx/${result.hash}`,
+  };
 }
 
 function toBase64Url(buffer) {
@@ -265,7 +318,7 @@ export async function createPasskeyCredential(email) {
       return { credentialId: toBase64Url(cred.rawId), mode: 'webauthn' };
     }
   } catch {
-    // Fallback cleanly in environments without hardware/platform passkey
+    // Fallback cleanly
   }
 
   return { credentialId: fallbackId, mode: 'simulated' };
@@ -290,7 +343,7 @@ export async function signStellarActionWithPasskey(actionLabel) {
       return `webauthn_${toBase64Url(assertion.rawId).slice(0, 24)}`;
     }
   } catch {
-    // Fallback if user cancels or platform authenticator unavailable
+    // Fallback
   }
 
   return `sig_faceid_${Date.now().toString(36)}`;

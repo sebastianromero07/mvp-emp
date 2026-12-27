@@ -14,6 +14,7 @@
   },
   "homepage": "https://github.com/sebastianromero07/mvp-emp#readme",
   "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.2",
     "lucide-react": "^1.61.0",

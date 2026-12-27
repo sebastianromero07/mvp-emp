@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Lock, Fingerprint, X, ShieldCheck } from 'lucide-react';
 import {
   decryptSeedWithPin,
+  getSessionUnlockedSeed,
   loadEncryptedWallet,
   signStellarActionWithPasskey,
 } from '../../lib/stellarClient';
@@ -25,12 +26,13 @@ export function PinConfirmModal({ isOpen, actionLabel, onConfirm, onClose }) {
     }
     setLoading(true);
     try {
+      let secretSeed = getSessionUnlockedSeed();
       if (wallet?.encryptedSeed) {
-        await decryptSeedWithPin(wallet.encryptedSeed, pin);
+        secretSeed = await decryptSeedWithPin(wallet.encryptedSeed, pin);
       }
       const sig = `pin_testnet_${Date.now().toString(36)}`;
       setPin('');
-      await onConfirm(sig);
+      await onConfirm(sig, secretSeed);
     } catch (err) {
       setError(err.message || 'PIN incorrecto.');
     } finally {
@@ -42,9 +44,15 @@ export function PinConfirmModal({ isOpen, actionLabel, onConfirm, onClose }) {
     setError('');
     setLoading(true);
     try {
+      const secretSeed = getSessionUnlockedSeed();
+      if (!secretSeed) {
+        setError('Ingresa tu PIN de 6 dígitos una vez en esta sesión para firmar transacciones.');
+        setLoading(false);
+        return;
+      }
       const sig = await signStellarActionWithPasskey(actionLabel || 'stellar_tx');
       setPin('');
-      await onConfirm(sig);
+      await onConfirm(sig, secretSeed);
     } catch (err) {
       setError(err.message || 'No se pudo verificar Face ID / Huella.');
     } finally {

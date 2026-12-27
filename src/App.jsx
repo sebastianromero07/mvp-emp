@@ -22,11 +22,13 @@ import {
   createSweepQuote,
   confirmSweepPayment,
   withdrawVaultUsdc,
+  loadLocalSession,
   clearLocalSession,
 } from './lib/apiClient';
+import { fetchTestnetAccountStatus } from './lib/stellarClient';
 
 export default function App() {
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboard, setDashboard] = useState(() => loadLocalSession());
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'metas' | 'menu' | 'settings'
   const [homeSubView, setHomeSubView] = useState(null); // null | 'deposit' | 'abonar' | 'withdraw'
   const [isRulesOpen, setIsRulesOpen] = useState(false);
@@ -62,11 +64,43 @@ export default function App() {
     }
   }, [isDark]);
 
+  const refreshTestnetBalance = async (pubKey) => {
+    const key = pubKey || dashboard?.stellar?.public_key;
+    if (!key) return;
+    const st = await fetchTestnetAccountStatus(key);
+    if (st.exists) {
+      setDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              stellar: {
+                ...prev.stellar,
+                xlm_balance: st.xlmBalance,
+                usdc_balance: st.usdcBalance,
+                has_usdc_trustline: st.hasUsdcTrustline,
+              },
+              vault: {
+                ...prev.vault,
+                balance_usdc: Number(st.usdcBalance),
+              },
+            }
+          : prev
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (dashboard?.stellar?.public_key) {
+      refreshTestnetBalance(dashboard.stellar.public_key);
+    }
+  }, []);
+
   const handleRegistered = async (email, credentialId, stellarMeta = {}) => {
     const res = await registerPasskeyAccount(email, credentialId, stellarMeta);
     setDashboard(res.data);
     setActiveTab('dashboard');
     setHomeSubView(null);
+    refreshTestnetBalance(res.data?.stellar?.public_key);
   };
 
   const handleSaveRules = async (nextRules) => {
@@ -196,6 +230,7 @@ export default function App() {
             onCreateQuote={handleCreateQuote}
             onConfirmSweep={handleConfirmSweep}
             onWithdraw={handleWithdraw}
+            onRefreshTestnet={() => refreshTestnetBalance()}
             onGoToRules={() => setIsRulesOpen(true)}
           />
         )}

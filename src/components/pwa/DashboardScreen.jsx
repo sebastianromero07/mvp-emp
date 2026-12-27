@@ -10,7 +10,12 @@ import {
 } from 'lucide-react';
 import { DepositMethodsView } from './DepositMethodsView';
 import { SweepWithdrawScreen } from './SweepWithdrawScreen';
-import { fetchTestnetAccountStatus, fundWithFriendbotTestnet } from '../../lib/stellarClient';
+import {
+  fetchTestnetAccountStatus,
+  fundWithFriendbotTestnet,
+  ensureUsdcTrustlineTestnet,
+  getSessionUnlockedSeed,
+} from '../../lib/stellarClient';
 
 const SAMPLE_EMAILS = [
   'BCP: Realizaste un consumo en Starbucks Jockey por S/ 14.20',
@@ -46,6 +51,7 @@ export function DashboardScreen({
   onCreateQuote,
   onConfirmSweep,
   onWithdraw,
+  onRefreshTestnet,
   onGoToRules,
 }) {
   const [showSimulator, setShowSimulator] = useState(false);
@@ -54,27 +60,74 @@ export function DashboardScreen({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [liveXlm, setLiveXlm] = useState(null);
+  const [liveUsdc, setLiveUsdc] = useState(null);
+  const [hasUsdcTrust, setHasUsdcTrust] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
   const [fundingXlm, setFundingXlm] = useState(false);
+  const [trustError, setTrustError] = useState('');
 
   const { piggybank, vault, stellar } = dashboard;
 
   useEffect(() => {
-    if (!showAudit || !stellar?.public_key) return;
+    if (!stellar?.public_key) return;
     let active = true;
     fetchTestnetAccountStatus(stellar.public_key).then((st) => {
-      if (active && st.exists) setLiveXlm(st.xlmBalance);
+      if (!active) return;
+      if (st.exists) {
+        setLiveXlm(st.xlmBalance);
+        setLiveUsdc(st.usdcBalance);
+        setHasUsdcTrust(st.hasUsdcTrustline);
+      }
     });
     return () => {
       active = false;
     };
-  }, [showAudit, stellar?.public_key]);
+  }, [showAudit, stellar?.public_key, vault.balance_usdc]);
+
+  const handleActivateTrustline = async () => {
+    setTrustError('');
+    const seed = getSessionUnlockedSeed();
+    if (!seed) {
+      setTrustError('Ingresa primero a Retirar con tu PIN para desbloquear tu firma de sesión.');
+      return;
+    }
+    setFundingXlm(true);
+    try {
+      await ensureUsdcTrustlineTestnet(seed);
+      setHasUsdcTrust(true);
+      if (onRefreshTestnet) await onRefreshTestnet();
+    } catch (err) {
+      setTrustError(err.message || 'No se pudo activar la trustline USDC.');
+    } finally {
+      setFundingXlm(false);
+    }
+  };
 
   const handleFundNow = async () => {
     if (!stellar?.public_key) return;
     setFundingXlm(true);
     const fb = await fundWithFriendbotTestnet(stellar.public_key);
-    if (fb.funded) setLiveXlm(fb.xlmBalance);
+    if (fb.funded) {
+      setLiveXlm(fb.xlmBalance);
+      const seed = getSessionUnlockedSeed();
+      if (seed) {
+        try {
+          await ensureUsdcTrustlineTestnet(seed);
+          setHasUsdcTrust(true);
+        } catch {
+          // ignore
+        }
+      }
+    }
     setFundingXlm(false);
+  };
+
+  const handleCopyKey = () => {
+    if (!stellar?.public_key || !navigator.clipboard) return;
+    navigator.clipboard.writeText(stellar.public_key).then(() => {
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 1800);
+    });
   };
 
   // Sub-vistas dentro de la misma pantalla Inicio (sin cambiar de pestaña del footer)
@@ -101,7 +154,10 @@ export function DashboardScreen({
         onCreateQuote={onCreateQuote}
         onConfirmSweep={onConfirmSweep}
         onWithdraw={onWithdraw}
-        onBack={() => onChangeSubView(null)}
+        onBack={() => {
+          onChangeSubView(null);
+          if (onRefreshTestnet) onRefreshTestnet();
+        }}
       />
     );
   }
@@ -159,7 +215,7 @@ export function DashboardScreen({
         <div className="text-center space-y-1">
           <div className="flex items-baseline justify-center gap-2">
             <span className="text-4xl font-black tracking-tight font-mono text-white">
-              ${Number(vault.balance_usdc).toFixed(2)}
+              ${Number(liveUsdc ?? vault.balance_usdc).toFixed(2)}
             </span>
             <span className="text-sm font-extrabold text-emerald-300">
               USD
@@ -193,24 +249,30 @@ export function DashboardScreen({
         </div>
 
         {showAudit && (
-          <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-1.5 text-indigo-100">
-            <div className="flex items-center justify-between">
+          <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-2 text-indigo-100">
+            <div className="flex items-center justify-between gap-2">
               <p className="font-bold text-white">
                 Auditoría en Stellar {stellar?.network || 'TESTNET'}
               </p>
-              <span className="font-mono font-bold text-emerald-300">
-                {liveXlm ?? stellar?.xlm_balance ?? '0.00'} XLM
-              </span>
+              <div className="flex items-center gap-2 font-mono font-bold">
+                <span className="text-emerald-300">{liveXlm ?? stellar?.xlm_balance ?? '0.00'} XLM</span>
+                <span className="text-cyan-300">• {liveUsdc ?? '0.00'} USDC</span>
+              </div>
             </div>
-            <p className="font-mono break-all text-[10px] text-indigo-200/80">
-              Llave pública: {stellar?.public_key}
-            </p>
-            <div className="flex items-center justify-between pt-1 gap-2">
-              {Number(liveXlm ?? stellar?.xlm_balance ?? 0) > 0 ? (
-                <span className="text-emerald-300 font-semibold">
-                  ✓ Fondeada en Testnet (Friendbot)
-                </span>
-              ) : (
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono break-all text-[10px] text-indigo-200/80">
+                {stellar?.public_key}
+              </p>
+              <button
+                type="button"
+                onClick={handleCopyKey}
+                className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold text-white shrink-0 cursor-pointer"
+              >
+                {copiedKey ? '¡Copiada!' : 'Copiar'}
+              </button>
+            </div>
+            <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
+              {Number(liveXlm ?? stellar?.xlm_balance ?? 0) <= 0 ? (
                 <button
                   type="button"
                   disabled={fundingXlm}
@@ -219,18 +281,63 @@ export function DashboardScreen({
                 >
                   {fundingXlm ? 'Fondeando...' : 'Fondear 10,000 XLM'}
                 </button>
+              ) : !hasUsdcTrust ? (
+                <button
+                  type="button"
+                  disabled={fundingXlm}
+                  onClick={handleActivateTrustline}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 font-bold cursor-pointer"
+                >
+                  {fundingXlm ? 'Activando...' : 'Activar Trustline USDC'}
+                </button>
+              ) : (
+                <span className="text-emerald-300 font-semibold">
+                  ✓ Trustline USDC activa
+                </span>
               )}
-              {stellar?.public_key && (
+              <div className="flex items-center gap-3">
+                {onRefreshTestnet && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onRefreshTestnet();
+                      if (stellar?.public_key) {
+                        const st = await fetchTestnetAccountStatus(stellar.public_key);
+                        if (st.exists) {
+                          setLiveXlm(st.xlmBalance);
+                          setLiveUsdc(st.usdcBalance);
+                          setHasUsdcTrust(st.hasUsdcTrustline);
+                        }
+                      }
+                    }}
+                    className="underline font-bold text-indigo-200 hover:text-white cursor-pointer"
+                  >
+                    ↻ Actualizar
+                  </button>
+                )}
                 <a
-                  href={`https://stellar.expert/explorer/testnet/account/${stellar.public_key}`}
+                  href="https://faucet.circle.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="underline font-bold text-cyan-300 hover:text-cyan-200 shrink-0"
+                  className="underline font-bold text-emerald-300 hover:text-emerald-200 shrink-0"
                 >
-                  Stellar Expert ↗
+                  Faucet USDC ↗
                 </a>
-              )}
+                {stellar?.public_key && (
+                  <a
+                    href={`https://stellar.expert/explorer/testnet/account/${stellar.public_key}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline font-bold text-cyan-300 hover:text-cyan-200 shrink-0"
+                  >
+                    Stellar Expert ↗
+                  </a>
+                )}
+              </div>
             </div>
+            {trustError && (
+              <p className="text-[10px] text-amber-300 font-semibold">{trustError}</p>
+            )}
           </div>
         )}
       </div>

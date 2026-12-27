@@ -16,6 +16,8 @@ import {
   generateStellarTestnetKeypair,
   encryptSeedWithPin,
   fundWithFriendbotTestnet,
+  ensureUsdcTrustlineTestnet,
+  setSessionUnlockedSeed,
   createPasskeyCredential,
   saveEncryptedWallet,
   loadEncryptedWallet,
@@ -133,6 +135,16 @@ export function AuthVaultScreen({ onRegistered }) {
 
       setStatusNote('Fondeando XLM gratis con Friendbot Testnet...');
       const fb = await fundWithFriendbotTestnet(publicKey);
+
+      setSessionUnlockedSeed(secretSeed);
+      if (fb.funded) {
+        setStatusNote('Activando trustline USDC Testnet...');
+        try {
+          await ensureUsdcTrustlineTestnet(secretSeed);
+        } catch {
+          // Si falla la trustline por red, el usuario puede activarla desde Auditar
+        }
+      }
 
       saveEncryptedWallet({
         email: cleanEmail,
