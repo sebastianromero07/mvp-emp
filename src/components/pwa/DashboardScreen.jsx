@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DepositMethodsView } from './DepositMethodsView';
 import { SweepWithdrawScreen } from './SweepWithdrawScreen';
+import { PinConfirmModal } from './PinConfirmModal';
 import {
   fetchTestnetAccountStatus,
   fundWithFriendbotTestnet,
@@ -64,6 +65,7 @@ export function DashboardScreen({
   const [hasUsdcTrust, setHasUsdcTrust] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [fundingXlm, setFundingXlm] = useState(false);
+  const [showTrustPinModal, setShowTrustPinModal] = useState(false);
   const [trustError, setTrustError] = useState('');
 
   const { piggybank, vault, stellar } = dashboard;
@@ -84,23 +86,29 @@ export function DashboardScreen({
     };
   }, [showAudit, stellar?.public_key, vault.balance_usdc]);
 
-  const handleActivateTrustline = async () => {
-    setTrustError('');
-    const seed = getSessionUnlockedSeed();
-    if (!seed) {
-      setTrustError('Ingresa primero a Retirar con tu PIN para desbloquear tu firma de sesión.');
-      return;
-    }
+  const executeActivateTrustline = async (seed) => {
     setFundingXlm(true);
+    setTrustError('');
     try {
       await ensureUsdcTrustlineTestnet(seed);
       setHasUsdcTrust(true);
+      setShowTrustPinModal(false);
       if (onRefreshTestnet) await onRefreshTestnet();
     } catch (err) {
       setTrustError(err.message || 'No se pudo activar la trustline USDC.');
     } finally {
       setFundingXlm(false);
     }
+  };
+
+  const handleActivateTrustline = async () => {
+    setTrustError('');
+    const seed = getSessionUnlockedSeed();
+    if (!seed) {
+      setShowTrustPinModal(true);
+      return;
+    }
+    await executeActivateTrustline(seed);
   };
 
   const handleFundNow = async () => {
@@ -470,6 +478,13 @@ export function DashboardScreen({
           </div>
         )}
       </div>
+
+      <PinConfirmModal
+        isOpen={showTrustPinModal}
+        actionLabel="Activar Trustline USDC Testnet"
+        onConfirm={(_sig, seed) => executeActivateTrustline(seed)}
+        onClose={() => setShowTrustPinModal(false)}
+      />
     </div>
   );
 }
