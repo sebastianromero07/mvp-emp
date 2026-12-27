@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Plus,
   Mail,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DepositMethodsView } from './DepositMethodsView';
 import { SweepWithdrawScreen } from './SweepWithdrawScreen';
+import { fetchTestnetAccountStatus, fundWithFriendbotTestnet } from '../../lib/stellarClient';
 
 const SAMPLE_EMAILS = [
   'BCP: Realizaste un consumo en Starbucks Jockey por S/ 14.20',
@@ -52,8 +53,29 @@ export function DashboardScreen({
   const [rawEmail, setRawEmail] = useState(SAMPLE_EMAILS[0]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [liveXlm, setLiveXlm] = useState(null);
+  const [fundingXlm, setFundingXlm] = useState(false);
 
   const { piggybank, vault, stellar } = dashboard;
+
+  useEffect(() => {
+    if (!showAudit || !stellar?.public_key) return;
+    let active = true;
+    fetchTestnetAccountStatus(stellar.public_key).then((st) => {
+      if (active && st.exists) setLiveXlm(st.xlmBalance);
+    });
+    return () => {
+      active = false;
+    };
+  }, [showAudit, stellar?.public_key]);
+
+  const handleFundNow = async () => {
+    if (!stellar?.public_key) return;
+    setFundingXlm(true);
+    const fb = await fundWithFriendbotTestnet(stellar.public_key);
+    if (fb.funded) setLiveXlm(fb.xlmBalance);
+    setFundingXlm(false);
+  };
 
   // Sub-vistas dentro de la misma pantalla Inicio (sin cambiar de pestaña del footer)
   if (activeSubView === 'deposit') {
@@ -172,22 +194,38 @@ export function DashboardScreen({
 
         {showAudit && (
           <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-1.5 text-indigo-100">
-            <p className="font-bold text-white">
-              Auditoría en Stellar {stellar?.network || 'TESTNET'}
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-white">
+                Auditoría en Stellar {stellar?.network || 'TESTNET'}
+              </p>
+              <span className="font-mono font-bold text-emerald-300">
+                {liveXlm ?? stellar?.xlm_balance ?? '0.00'} XLM
+              </span>
+            </div>
             <p className="font-mono break-all text-[10px] text-indigo-200/80">
               Llave pública: {stellar?.public_key}
             </p>
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-emerald-300 font-semibold">
-                ✓ {stellar?.friendbot_funded ? 'Fondeada en Testnet (Friendbot)' : 'Reserva verificada 1:1'}
-              </span>
+            <div className="flex items-center justify-between pt-1 gap-2">
+              {Number(liveXlm ?? stellar?.xlm_balance ?? 0) > 0 ? (
+                <span className="text-emerald-300 font-semibold">
+                  ✓ Fondeada en Testnet (Friendbot)
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={fundingXlm}
+                  onClick={handleFundNow}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold cursor-pointer"
+                >
+                  {fundingXlm ? 'Fondeando...' : 'Fondear 10,000 XLM'}
+                </button>
+              )}
               {stellar?.public_key && (
                 <a
                   href={`https://stellar.expert/explorer/testnet/account/${stellar.public_key}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="underline font-bold text-cyan-300 hover:text-cyan-200"
+                  className="underline font-bold text-cyan-300 hover:text-cyan-200 shrink-0"
                 >
                   Stellar Expert ↗
                 </a>

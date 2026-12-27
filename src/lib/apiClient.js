@@ -111,6 +111,18 @@ export async function registerPasskeyAccount(email, passkeyCredentialId, stellar
   } catch {
     const existing = loadLocal();
     if (existing && existing.email === clean) {
+      if (stellarMeta.publicKey && existing.stellar?.public_key !== stellarMeta.publicKey) {
+        existing.stellar = {
+          ...(existing.stellar || {}),
+          public_key: stellarMeta.publicKey,
+          network: 'TESTNET',
+          friendbot_funded: Boolean(stellarMeta.friendbotFunded),
+          xlm_balance: stellarMeta.xlmBalance || '0.00',
+          explorer_url: `https://stellar.expert/explorer/testnet/account/${stellarMeta.publicKey}`,
+          passkey_credential_id: passkeyCredentialId,
+        };
+        saveLocal(existing);
+      }
       return { data: existing, source: 'local' };
     }
     const created = saveLocal(createInitialLocalState(clean, passkeyCredentialId, stellarMeta));
