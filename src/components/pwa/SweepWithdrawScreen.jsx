@@ -8,7 +8,7 @@ import {
   Landmark,
   ArrowLeft,
 } from 'lucide-react';
-import { signStellarActionWithPasskey } from '../../lib/stellarClient';
+import { PinConfirmModal } from './PinConfirmModal';
 
 function MiniQrMatrix({ seed }) {
   const cells = [];
@@ -54,6 +54,7 @@ export function SweepWithdrawScreen({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [liveUsdPen, setLiveUsdPen] = useState(3.75);
+  const [pinModalAction, setPinModalAction] = useState(null); // null | 'sweep' | 'withdraw'
 
   useEffect(() => {
     let active = true;
@@ -92,14 +93,19 @@ export function SweepWithdrawScreen({
   const handleConfirmPayment = async () => {
     if (!quote) return;
     setErrorMsg('');
+    setPinModalAction('sweep');
+  };
+
+  const executeSweepWithSig = async (sig) => {
+    if (!quote) return;
     setLoadingSweep(true);
     try {
-      const sig = await signStellarActionWithPasskey(`sweep:${quote.reference_code}`);
       await onConfirmSweep(quote.reference_code, quote.payable_amount_pen, sig);
       setStatusMsg(
-        `¡Abono confirmado! Sumaste $${quote.estimated_usdc.toFixed(2)} USD a tu cuenta en Dólares.`
+        `¡Abono confirmado en Testnet! Sumaste $${(quote.payable_amount_pen / liveUsdPen).toFixed(2)} USD a tu cuenta en Dólares.`
       );
       setQuote(null);
+      setPinModalAction(null);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -119,9 +125,12 @@ export function SweepWithdrawScreen({
       );
       return;
     }
+    setPinModalAction('withdraw');
+  };
+
+  const executeWithdrawWithSig = async (sig) => {
     setLoadingWithdraw(true);
     try {
-      const sig = await signStellarActionWithPasskey(`withdraw:${withdrawAmount}`);
       const res = await onWithdraw({
         amount_usdc: Number(withdrawAmount),
         destination_type: destinationType,
@@ -129,8 +138,9 @@ export function SweepWithdrawScreen({
         passkey_signature: sig,
       });
       setStatusMsg(
-        `Retiro enviado: $${Number(withdrawAmount).toFixed(2)} USD (~S/ ${Number(res.estimatedPen).toFixed(2)}) a ${destinationType}.`
+        `Retiro firmado en Testnet: $${Number(withdrawAmount).toFixed(2)} USD (~S/ ${Number(res.estimatedPen).toFixed(2)}) a ${destinationType}.`
       );
+      setPinModalAction(null);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -328,6 +338,19 @@ export function SweepWithdrawScreen({
         </form>
       )}
       </div>
+
+      <PinConfirmModal
+        isOpen={Boolean(pinModalAction)}
+        actionLabel={
+          pinModalAction === 'sweep'
+            ? `Abonar S/ ${quote?.payable_amount_pen?.toFixed(2) || ''}`
+            : `Retirar $${Number(withdrawAmount).toFixed(2)} USD`
+        }
+        onConfirm={(sig) =>
+          pinModalAction === 'sweep' ? executeSweepWithSig(sig) : executeWithdrawWithSig(sig)
+        }
+        onClose={() => setPinModalAction(null)}
+      />
     </div>
   );
 }

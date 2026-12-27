@@ -8,8 +8,19 @@ import {
   Flame,
   Eye,
   EyeOff,
+  Lock,
+  Fingerprint,
 } from 'lucide-react';
 import { FinCapitalLogo } from './FinCapitalLogo';
+import {
+  generateStellarTestnetKeypair,
+  encryptSeedWithPin,
+  fundWithFriendbotTestnet,
+  createPasskeyCredential,
+  saveEncryptedWallet,
+  loadEncryptedWallet,
+  decryptSeedWithPin,
+} from '../../lib/stellarClient';
 
 const SLIDES = [
   {
@@ -46,12 +57,16 @@ export function AuthVaultScreen({ onRegistered }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [showWelcome, setShowWelcome] = useState(false);
   const [authMode, setAuthMode] = useState(null); // null | 'signin' | 'signup'
+  const [pinStep, setPinStep] = useState(false);
+  const [pin, setPin] = useState('');
+  const [enableBiometrics, setEnableBiometrics] = useState(true);
   const [name, setName] = useState('Sebastian');
   const [email, setEmail] = useState('sebastian@fincapital.pe');
   const [password, setPassword] = useState('••••••••');
   const [showPassword, setShowPassword] = useState(false);
   const [forgotMsg, setForgotMsg] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [statusNote, setStatusNote] = useState('');
   const [error, setError] = useState('');
 
   const slide = SLIDES[slideIndex];
@@ -67,16 +82,182 @@ export function AuthVaultScreen({ onRegistered }) {
       setError('Ingresa tu contraseña para continuar.');
       return;
     }
+
+    const existing = loadEncryptedWallet();
+    if (authMode === 'signin' && existing && existing.email === email.trim().toLowerCase()) {
+      // Ya tiene wallet cifrada: pedir su PIN para desbloquear
+      setPinStep(true);
+      return;
+    }
+
+    // Ir al paso de crear PIN de 6 dígitos + Face ID opcional
+    setPinStep(true);
+  };
+
+  const handlePinConfirm = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!/^\d{6}$/.test(pin)) {
+      setError('El PIN debe tener exactamente 6 dígitos.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const cleanName = (name || email.split('@')[0]).trim();
-      const credId = `fc_${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '')}_${Date.now().toString(36)}`;
-      await onRegistered(email.trim().toLowerCase(), credId);
+      const cleanEmail = email.trim().toLowerCase();
+      const existing = loadEncryptedWallet();
+
+      if (authMode === 'signin' && existing && existing.email === cleanEmail) {
+        setStatusNote('Verificando PIN...');
+        await decryptSeedWithPin(existing.encryptedSeed, pin);
+        await onRegistered(cleanEmail, existing.passkeyId || 'pk_local', {
+          publicKey: existing.publicKey,
+          encryptedSeed: existing.encryptedSeed,
+          fundTestnet: false,
+          friendbotFunded: existing.friendbotFunded,
+          xlmBalance: existing.xlmBalance,
+        });
+        return;
+      }
+
+      setStatusNote('Generando cuenta en Stellar Testnet...');
+      const { publicKey, secretSeed } = await generateStellarTestnetKeypair();
+      const encryptedSeed = await encryptSeedWithPin(secretSeed, pin);
+
+      let passkeyId = `pin_${Date.now().toString(36)}`;
+      if (enableBiometrics) {
+        setStatusNote('Activando Face ID / Huella opcional...');
+        const cred = await createPasskeyCredential(cleanEmail);
+        passkeyId = cred.credentialId;
+      }
+
+      setStatusNote('Fondeando XLM gratis con Friendbot Testnet...');
+      const fb = await fundWithFriendbotTestnet(publicKey);
+
+      saveEncryptedWallet({
+        email: cleanEmail,
+        publicKey,
+        encryptedSeed,
+        biometricEnabled: enableBiometrics,
+        passkeyId,
+        friendbotFunded: fb.funded,
+        xlmBalance: fb.xlmBalance,
+      });
+
+      await onRegistered(cleanEmail, passkeyId, {
+        publicKey,
+        encryptedSeed,
+        fundTestnet: !fb.funded,
+        friendbotFunded: fb.funded,
+        xlmBalance: fb.xlmBalance,
+      });
     } catch (err) {
-      setError(err.message || 'No se pudo iniciar sesión.');
+      setError(err.message || 'No se pudo completar el registro.');
       setLoading(false);
+      setStatusNote('');
     }
   };
+
+  // Paso 2: Crear o ingresar PIN de 6 dígitos + Face ID opcional
+  if (authMode && pinStep) {
+    const existing = loadEncryptedWallet();
+    const isUnlock = authMode === 'signin' && existing && existing.email === email.trim().toLowerCase();
+    return (
+      <div className="fixed inset-0 z-50 bg-white text-slate-900 flex flex-col justify-between px-5 pt-5 pb-7 max-w-md mx-auto animate-slide-in-right">
+        <div className="space-y-6">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => {
+                setPinStep(false);
+                setPin('');
+                setError('');
+              }}
+              className="p-2 -ml-2 rounded-full text-slate-800 hover:bg-slate-100 cursor-pointer"
+              aria-label="Volver"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2">
+              <Lock className="w-5 h-5" />
+            </div>
+            <h2 className="text-2xl font-black tracking-tight text-slate-900">
+              {isUnlock ? 'Ingresa tu PIN de seguridad' : 'Crea tu PIN de 6 dígitos'}
+            </h2>
+            <p className="text-sm text-slate-500">
+              {isUnlock
+                ? 'Tu PIN desbloquea tu cuenta en Stellar Testnet.'
+                : 'Con este PIN protegerás tu cuenta y firmarás tus operaciones.'}
+            </p>
+          </div>
+
+          <form id="pin-form" onSubmit={handlePinConfirm} className="space-y-4">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="••••••"
+              autoFocus
+              className="w-full rounded-2xl bg-slate-100 px-4 py-4 text-center text-2xl tracking-[0.55em] font-mono font-black text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+
+            {!isUnlock && (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Fingerprint className="w-5 h-5 text-indigo-600 shrink-0" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Activar Face ID / Huella</p>
+                    <p className="text-[11px] text-slate-500">Opcional, para firmar más rápido</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEnableBiometrics((v) => !v)}
+                  className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
+                    enableBiometrics ? 'bg-indigo-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      enableBiometrics ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
+
+            {statusNote && (
+              <p className="text-xs text-indigo-600 font-semibold text-center">{statusNote}</p>
+            )}
+
+            {error && (
+              <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                {error}
+              </p>
+            )}
+          </form>
+        </div>
+
+        <button
+          type="submit"
+          form="pin-form"
+          disabled={loading || pin.length !== 6}
+          className={`w-full py-4 rounded-full font-bold text-sm transition-colors cursor-pointer ${
+            pin.length === 6 && !loading
+              ? 'bg-slate-950 hover:bg-slate-800 text-white shadow-md'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+          }`}
+        >
+          {loading ? 'Conectando a Stellar Testnet...' : isUnlock ? 'Desbloquear cuenta' : 'Crear cuenta y fondear Testnet'}
+        </button>
+      </div>
+    );
+  }
 
   // Pantalla completa de Iniciar sesión / Crear cuenta (desliza desde la derecha, estilo captura 2)
   if (authMode) {

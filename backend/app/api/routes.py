@@ -22,6 +22,9 @@ defindex_svc = DeFindexService()
 class PasskeyRegisterRequest(BaseModel):
     email: str = Field(..., min_length=5)
     passkey_credential_id: str = Field(..., min_length=4)
+    public_key: str | None = None
+    encrypted_seed: str | None = None
+    fund_testnet: bool = False
 
 
 class RulesUpdateRequest(BaseModel):
@@ -55,9 +58,20 @@ class WithdrawRequest(BaseModel):
     passkey_signature: str = "webauthn-demo-sig"
 
 
-def _seed_user_state(email: str, passkey_credential_id: str) -> dict:
+def _seed_user_state(
+    email: str,
+    passkey_credential_id: str,
+    client_public_key: str | None = None,
+    encrypted_seed: str | None = None,
+    fund_testnet: bool = False,
+) -> dict:
     user_id = email.strip().lower()
-    provision = stellar_svc.provision_instant_vault_account(email, passkey_credential_id)
+    provision = stellar_svc.provision_instant_vault_account(
+        email,
+        passkey_credential_id,
+        client_public_key=client_public_key,
+        fund_with_friendbot=fund_testnet,
+    )
     rules = SavingsRules(
         rounding_enabled=True,
         rounding_step_pen=2,
@@ -95,11 +109,15 @@ def _seed_user_state(email: str, passkey_credential_id: str) -> dict:
         "provision": {
             "public_key": provision.public_key,
             "network": provision.network,
-            "sponsor_public_key": provision.sponsor_public_key,
-            "xlm_sponsored_reserve": provision.xlm_sponsored_reserve,
+            "network_passphrase": provision.network_passphrase,
+            "horizon_url": provision.horizon_url,
+            "friendbot_funded": provision.friendbot_funded,
+            "xlm_balance": provision.xlm_balance,
             "trustlines": list(provision.trustlines),
             "passkey_credential_id": provision.passkey_credential_id,
             "sponsored_tx_hash": provision.sponsored_tx_hash,
+            "explorer_url": provision.explorer_url,
+            "encrypted_seed": encrypted_seed,
         },
         "rules": {
             "rounding_enabled": rules.rounding_enabled,
@@ -144,10 +162,30 @@ def register_passkey(payload: PasskeyRegisterRequest) -> dict:
     key = payload.email.strip().lower()
     if key not in _USERS_DB:
         try:
-            _USERS_DB[key] = _seed_user_state(key, payload.passkey_credential_id)
+            _USERS_DB[key] = _seed_user_state(
+                key,
+                payload.passkey_credential_id,
+                client_public_key=payload.public_key,
+                encrypted_seed=payload.encrypted_seed,
+                fund_testnet=payload.fund_testnet,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     return get_dashboard(key)
+
+
+@router.post("/stellar/fund/{public_key}")
+def fund_stellar_testnet(public_key: str) -> dict:
+    return stellar_svc.fund_testnet_account(public_key)
+
+
+@router.get("/stellar/balances/{public_key}")
+def get_stellar_balances(public_key: str) -> dict:
+    return {
+        "public_key": public_key,
+        "network": stellar_svc.network,
+        "balances": stellar_svc.get_horizon_balances(public_key),
+    }
 
 
 @router.get("/dashboard/{user_id}")

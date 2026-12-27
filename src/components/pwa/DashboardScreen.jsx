@@ -171,16 +171,28 @@ export function DashboardScreen({
         </div>
 
         {showAudit && (
-          <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-1 text-indigo-100">
+          <div className="rounded-2xl bg-slate-950/60 border border-white/15 p-3 text-[11px] space-y-1.5 text-indigo-100">
             <p className="font-bold text-white">
-              Auditoría criptográfica ({stellar?.network || 'TESTNET'})
+              Auditoría en Stellar {stellar?.network || 'TESTNET'}
             </p>
             <p className="font-mono break-all text-[10px] text-indigo-200/80">
               Llave pública: {stellar?.public_key}
             </p>
-            <p className="text-emerald-300 font-semibold">
-              ✓ Reserva verificada 1:1 en dólares digitales
-            </p>
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-emerald-300 font-semibold">
+                ✓ {stellar?.friendbot_funded ? 'Fondeada en Testnet (Friendbot)' : 'Reserva verificada 1:1'}
+              </span>
+              {stellar?.public_key && (
+                <a
+                  href={`https://stellar.expert/explorer/testnet/account/${stellar.public_key}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline font-bold text-cyan-300 hover:text-cyan-200"
+                >
+                  Stellar Expert ↗
+                </a>
+              )}
+            </div>
           </div>
         )}
       </div>

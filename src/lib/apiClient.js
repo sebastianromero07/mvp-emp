@@ -9,7 +9,7 @@ const API_BASE = import.meta.env.VITE_API_URL || '';
 
 const LOCAL_STORAGE_KEY = 'bolsillo_defindex_state_v1';
 
-function createInitialLocalState(email, passkeyId) {
+function createInitialLocalState(email, passkeyId, stellarMeta = {}) {
   const rules = {
     rounding_enabled: true,
     rounding_step_pen: 2,
@@ -30,14 +30,19 @@ function createInitialLocalState(email, passkeyId) {
   }));
 
   const pendingPen = computePending(seeds, rules);
+  const publicKey =
+    stellarMeta.publicKey ||
+    `G${btoa(email).replace(/[^A-Z2-7]/gi, 'A').toUpperCase().slice(0, 55).padEnd(55, '7')}`;
   return {
     user_id: email,
     email,
     stellar: {
-      public_key: `G${btoa(email).replace(/[^A-Z2-7]/gi, 'A').toUpperCase().slice(0, 55).padEnd(55, '7')}`,
+      public_key: publicKey,
       network: 'TESTNET',
-      xlm_sponsored_reserve: '2.5 XLM (patrocinado por Bolsillo)',
-      trustlines: ['USDC:GA5Z...4K4KZVN', 'DEFINDEX_VAULT_V1'],
+      friendbot_funded: Boolean(stellarMeta.friendbotFunded),
+      xlm_balance: stellarMeta.xlmBalance || '0.00',
+      explorer_url: `https://stellar.expert/explorer/testnet/account/${publicKey}`,
+      trustlines: ['USDC:GBBD47...ZLLFLA5', 'DEFINDEX_TESTNET_V1'],
       passkey_credential_id: passkeyId,
     },
     rules,
@@ -88,12 +93,18 @@ async function requestJson(path, options = {}) {
   return res.json();
 }
 
-export async function registerPasskeyAccount(email, passkeyCredentialId) {
+export async function registerPasskeyAccount(email, passkeyCredentialId, stellarMeta = {}) {
   const clean = email.trim().toLowerCase();
   try {
     const data = await requestJson('/api/auth/passkey-register', {
       method: 'POST',
-      body: JSON.stringify({ email: clean, passkey_credential_id: passkeyCredentialId }),
+      body: JSON.stringify({
+        email: clean,
+        passkey_credential_id: passkeyCredentialId,
+        public_key: stellarMeta.publicKey || null,
+        encrypted_seed: stellarMeta.encryptedSeed || null,
+        fund_testnet: Boolean(stellarMeta.fundTestnet),
+      }),
     });
     saveLocal(data);
     return { data, source: 'api' };
@@ -102,7 +113,7 @@ export async function registerPasskeyAccount(email, passkeyCredentialId) {
     if (existing && existing.email === clean) {
       return { data: existing, source: 'local' };
     }
-    const created = saveLocal(createInitialLocalState(clean, passkeyCredentialId));
+    const created = saveLocal(createInitialLocalState(clean, passkeyCredentialId, stellarMeta));
     return { data: created, source: 'local' };
   }
 }

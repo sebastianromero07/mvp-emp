@@ -62,8 +62,8 @@ export default function App() {
     }
   }, [isDark]);
 
-  const handleRegistered = async (email, credentialId) => {
-    const res = await registerPasskeyAccount(email, credentialId);
+  const handleRegistered = async (email, credentialId, stellarMeta = {}) => {
+    const res = await registerPasskeyAccount(email, credentialId, stellarMeta);
     setDashboard(res.data);
     setActiveTab('dashboard');
     setHomeSubView(null);
